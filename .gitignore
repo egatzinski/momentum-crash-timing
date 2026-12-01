@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data: downloaded (free) or licensed (Compustat/WRDS). Never commit.
+/data/
+*.parquet
+*.pkl
+
+# Run outputs (regenerate with the CLI)
+/outputs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

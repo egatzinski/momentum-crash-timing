@@ -1,0 +1,19 @@
+# Licensed data: export Compustat daily index prices from WRDS to data/compustat/ (gitignored).
+name: compustat_global_composite_12m_xgb
+data:
+  source: compustat
+  compustat_path: data/compustat/indices.parquet
+  compustat_filters: {indextype: "COMPOSITE"}
+  min_names: 10
+  max_abs_log_return_daily: 0.5     # |daily move| beyond +65%/-39% = data error
+  max_abs_log_return_monthly: 1.0   # |monthly move| beyond +172%/-63% = data error
+  start: "2002-01"
+  cache_dir: data/raw
+strategy:
+  lookback: 12
+model:
+  name: xgb
+backtest:
+  train_window: 120
+  window_type: expanding
+  retrain_every: 3
