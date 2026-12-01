@@ -28,7 +28,10 @@ def _config(args: argparse.Namespace) -> Config:
         overrides["model"]["name"] = args.model
     if getattr(args, "tune", False):
         overrides["model"]["tune"] = True
-    return cfg.with_overrides(**{k: v for k, v in overrides.items() if v})
+    cfg = cfg.with_overrides(**{k: v for k, v in overrides.items() if v})
+    if cfg.model.tune and not cfg.name.endswith("_tuned"):
+        cfg = cfg.with_overrides(name=f"{cfg.name}_tuned")
+    return cfg
 
 
 def cmd_download(args: argparse.Namespace) -> int:
