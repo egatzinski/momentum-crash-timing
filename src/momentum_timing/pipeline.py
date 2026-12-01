@@ -171,6 +171,8 @@ def run_grid(
 
     All runs for a given lookback start trading on the same month (the first month with
     ``max(windows)`` months of history), so training windows are compared like-for-like.
+    Windows are **rolling** here: with an expanding window and a common start date every
+    run would train on identical data and the window length would have no effect.
     """
     universe = load_universe(cfg.data, refresh=refresh)
     macro = load_macro(cfg.data, refresh=refresh) if "macro" in cfg.model.feature_groups else None
@@ -182,7 +184,8 @@ def run_grid(
         for w in windows:
             for m in models:
                 run_cfg = lb_cfg.with_overrides(
-                    backtest={"train_window": w, "oos_start": oos_start}, model={"name": m}
+                    backtest={"train_window": w, "oos_start": oos_start, "window_type": "rolling"},
+                    model={"name": m},
                 )
                 log.info("lookback=%s window=%s model=%s", lb, w, m)
                 rows.append(summary_row(evaluate(run_cfg, ds)))
