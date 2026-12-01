@@ -83,6 +83,9 @@ def test_grid_uses_common_oos_period(patched_loaders, small_cfg):
     grid = run_grid(small_cfg, lookbacks=[6, 12], windows=[36, 48], models=["logit"])
     assert len(grid) == 4
     assert grid.groupby("lookback")["oos_months"].nunique().eq(1).all()
+    # rolling windows of different length must train on different data
+    for _, g in grid.groupby("lookback"):
+        assert g["auc"].nunique() == 2
 
 
 def test_cli_run(patched_loaders, tmp_path, capsys):
