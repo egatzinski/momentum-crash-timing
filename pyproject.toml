@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "momentum-timing"
+version = "0.1.0"
+description = "ML meta-model that decides when to pause a cross-sectional momentum strategy."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Evgeni Gatsinski" }]
+requires-python = ">=3.12"
+dependencies = [
+  "numpy>=2",
+  "pandas>=2.2",
+  "scikit-learn>=1.5",
+  "xgboost>=2",
+  "matplotlib>=3.8",
+  "pyyaml>=6",
+  "pyarrow>=15",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "nbformat>=5", "nbconvert>=7", "ipykernel>=6"]
+
+[project.scripts]
+momentum-timing = "momentum_timing.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "D", "N"]
+ignore = ["D105", "D107", "N803", "N806"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
+"notebooks/*" = ["D", "E402"]

@@ -1,0 +1,21 @@
+# Free, reproducible default: industry momentum on Ken French's 49 industry portfolios,
+# macro features from FRED. Run: python -m momentum_timing run --config configs/default.yaml
+name: french_12m_xgb
+data:
+  source: french
+  weighting: vw
+  start: "1990-01"        # VIX (FRED: VIXCLS) starts in 1990
+  cache_dir: data/raw
+strategy:
+  lookback: 12            # 3, 6, 12, 24 or 36
+  skip: 1
+  quantile: 0.3
+model:
+  name: xgb               # xgb | rf | logit
+  tune: false
+  feature_groups: [macro, cross_section, momentum, market]
+backtest:
+  train_window: 120       # 60, 90 or 120
+  window_type: expanding  # expanding | rolling
+  retrain_every: 3
+  threshold: 0.5
