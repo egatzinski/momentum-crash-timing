@@ -49,7 +49,7 @@ def load_universe(cfg: DataConfig, refresh: bool = False) -> Universe:
         )
         daily, monthly = compustat.returns_from_prices(prices)
         filt = ", ".join(f"{k}={v}" for k, v in cfg.compustat_filters.items()) or "all"
-        name = f"Compustat {Path(cfg.compustat_path).stem} indices ({filt})"
+        name = f"Compustat index prices, {Path(cfg.compustat_path).name} ({filt})"
     daily = clean_returns(daily, cfg.max_abs_log_return_daily, "daily")
     monthly = clean_returns(monthly, cfg.max_abs_log_return_monthly, "monthly")
     return Universe(name=name, daily=daily, monthly=monthly)
