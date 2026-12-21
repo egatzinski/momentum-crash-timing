@@ -15,8 +15,6 @@ cross-section, tell when to step out of a cross-sectional momentum strategy befo
 - The original version of this research looked better mainly because of a look-ahead bug,
   which is documented and measured below.
 
-*Started as an Imperial MSc group project with Daniel; refactored and extended independently.*
-
 ## Method
 
 ```
