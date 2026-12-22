@@ -88,11 +88,11 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
     from momentum_timing.pipeline import build_dataset
 
     cfg = _config(args)
-    universe = load_universe(cfg.data)
-    macro = load_macro(cfg.data)
+    universe = load_universe(cfg.data, refresh=args.refresh)
+    macro = load_macro(cfg.data, refresh=args.refresh)
     ds = build_dataset(cfg, universe, macro)
     pd.set_option("display.width", 160)
-    check = umd_check(ds.wml_monthly, cfg.data.cache_dir, cfg.data.start)
+    check = umd_check(ds.wml_monthly, cfg.data.cache_dir, cfg.data.start, refresh=args.refresh)
     print(f"WML ({universe.name}, {cfg.strategy.lookback}m) vs Fama-French UMD:")
     print({k: round(v, 3) for k, v in check.items()})
     demo = leakage_demo(cfg, universe, macro)
@@ -153,7 +153,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     try:
         return args.func(args)
-    except (FileNotFoundError, ValueError) as exc:
+    except (OSError, ValueError) as exc:  # missing file, failed download, bad config
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
