@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from urllib.error import URLError
 
 import numpy as np
 import pandas as pd
@@ -99,3 +100,40 @@ def test_cli_run(patched_loaders, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "always_on" in out and "jackknife" in out
     assert (tmp_path / "out" / "t" / "returns.csv").exists()
+
+
+@pytest.mark.parametrize("refresh", [False, True])
+def test_cli_diagnose_passes_refresh_to_every_loader(
+    monkeypatch, tmp_path, universe, macro, refresh
+):
+    seen = []
+
+    def loader(value):
+        def load(*args, refresh=False):
+            seen.append(refresh)
+            return value
+
+        return load
+
+    monkeypatch.setattr("momentum_timing.data.load_universe", loader(universe))
+    monkeypatch.setattr("momentum_timing.data.load_macro", loader(macro))
+    umd = pd.Series(0.01, index=universe.monthly.index, name="UMD")
+    monkeypatch.setattr("momentum_timing.diagnostics.french.momentum_factor", loader(umd))
+    cfg = tmp_path / "c.yaml"
+    cfg.write_text(
+        "name: t\ndata: {start: '1997-01', min_names: 5}\nmodel: {name: logit}\n"
+        "backtest: {train_window: 36, retrain_every: 12}\n"
+        f"output_dir: {tmp_path.as_posix()}/out\n"
+    )
+    flags = ["--refresh"] if refresh else []
+    assert main(["diagnose", "--config", str(cfg), *flags]) == 0
+    assert seen == [refresh] * 3
+
+
+def test_cli_reports_failed_download(monkeypatch, capsys):
+    def offline(*args, **kwargs):
+        raise URLError("no network")
+
+    monkeypatch.setattr("momentum_timing.cli.load_french_file", offline)
+    assert main(["download"]) == 2
+    assert "no network" in capsys.readouterr().err
