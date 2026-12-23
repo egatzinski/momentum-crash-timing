@@ -22,10 +22,12 @@ from momentum_timing.pipeline import Dataset, build_dataset, evaluate
 ORIGINAL_GROUPS = ("macro", "cross_section", "market")
 
 
-def umd_check(wml_monthly: pd.Series, cache_dir: str, start: str | None = None) -> dict[str, float]:
+def umd_check(
+    wml_monthly: pd.Series, cache_dir: str, start: str | None = None, refresh: bool = False
+) -> dict[str, float]:
     """Correlation and annualised mean/vol of our WML versus Fama-French UMD."""
-    umd = french.momentum_factor(cache_dir)
-    both = pd.concat([wml_monthly.rename("wml"), umd], axis=1).dropna()
+    umd = french.momentum_factor(cache_dir, refresh=refresh)
+    both = pd.concat([wml_monthly.rename("wml"), umd], axis=1, sort=True).dropna()
     if start:
         both = both.loc[pd.Timestamp(start) + pd.offsets.MonthEnd(0) :]
     return {
