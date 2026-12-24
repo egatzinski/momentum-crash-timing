@@ -11,7 +11,8 @@ cross-section, tell when to step out of a cross-sectional momentum strategy befo
 - Pausing momentum on its signal beats plain momentum's Sharpe ratio in 20 of those 45, and
   never by more than two jackknife standard errors.
 - A simple, model-free rule, **volatility-scaling** (Barroso & Santa-Clara, 2015), beats plain
-  momentum in all 45 free-data configurations.
+  momentum at all 5 lookbacks tested. The gain is clear at 24 and 36 months, borderline
+  at 12, and within noise at 3 and 6.
 - The original version of this research looked better mainly because of a look-ahead bug,
   which is documented and measured below.
 
@@ -87,6 +88,10 @@ against UMD's 5.5%.
 
 ## Results
 
+The free-data results use the Ken French files built from the 202609 CRSP database. Ken French
+revises past returns with each monthly update, so a fresh download gives slightly different values:
+with the 202610 files the headline AUC is 0.469 instead of 0.465, so there is still no skill.
+
 ### Headline run
 
 `python -m momentum_timing run --config configs/default.yaml` uses 12-month momentum on 49
@@ -131,7 +136,20 @@ configurations. All runs for a lookback share the same 319 out-of-sample months.
 - **Only 3-month momentum shows a pattern.** AUC is 0.53–0.60 across all nine
   model/window pairs. But 3-month momentum barely earns anything to protect (Sharpe 0.06),
   and no improvement in Sharpe is statistically distinguishable from zero.
-- **Volatility-scaling beats plain momentum in all 45.**
+- **Volatility-scaling beats plain momentum at every lookback.** It uses neither the model nor
+  the training window, so this is 5 comparisons, not 45. The gain is clear at 24 and 36 months. At
+  12 it is borderline, because these standard errors ignore serial correlation and are likely too
+  small (see Limitations). At 3 and 6 it is within noise:
+
+| lookback | Δ Sharpe (vol_scaled − always_on) | jackknife SE | t |
+|---|---|---|---|
+| 3m | +0.14 | 0.09 | 1.6 |
+| 6m | +0.13 | 0.10 | 1.3 |
+| 12m | +0.21 | 0.10 | 2.1 |
+| 24m | +0.27 | 0.09 | 3.1 |
+| 36m | +0.30 | 0.08 | 3.8 |
+
+From `python -m momentum_timing run --config configs/default.yaml --lookback <months>`.
 
 ### Compustat index universes
 
@@ -181,7 +199,7 @@ src/momentum_timing/
   pipeline.py      experiment, grid and output writing
   cli.py           python -m momentum_timing {download, run, diagnose, grid}
 configs/           default.yaml (free data), compustat_*.yaml (licensed data)
-tests/             48 tests, incl. look-ahead, walk-forward and grid-consistency checks
+tests/             58 tests, incl. look-ahead, walk-forward and grid-consistency checks
 ```
 
 ## Limitations

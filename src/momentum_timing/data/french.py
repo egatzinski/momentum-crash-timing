@@ -6,12 +6,13 @@ Files are downloaded on first use and cached; they are never committed to the re
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from momentum_timing.data.download import cached_text
+from momentum_timing.data.download import cached_table
 
 BASE_URL = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
 
@@ -63,8 +64,8 @@ def parse_french_csv(text: str, block: int = 0) -> pd.DataFrame:
 def _load(key: str, cache_dir: str | Path, block: int = 0, refresh: bool = False) -> pd.DataFrame:
     fname = FILES[key]
     path = Path(cache_dir) / "french" / fname.replace("_CSV.zip", ".csv")
-    text = cached_text(BASE_URL + fname, path, refresh=refresh, unzip=True)
-    return parse_french_csv(text, block=block)
+    parse = partial(parse_french_csv, block=block)
+    return cached_table(BASE_URL + fname, path, parse, refresh=refresh, unzip=True)
 
 
 def industry_returns(
