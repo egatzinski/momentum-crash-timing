@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from momentum_timing.data.download import cached_text
+from momentum_timing.data.download import cached_table
 
 URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}"
 
@@ -34,13 +34,16 @@ def parse_fred_csv(text: str) -> pd.Series:
     date_col, value_col = df.columns[0], df.columns[1]
     values = pd.to_numeric(df[value_col], errors="coerce")  # "." marks missing values
     index = pd.DatetimeIndex(pd.to_datetime(df[date_col]), name="date")
-    return pd.Series(values.to_numpy(), index=index, name=value_col).dropna()
+    series = pd.Series(values.to_numpy(), index=index, name=value_col).dropna()
+    if series.empty:
+        raise ValueError("no data rows found")
+    return series
 
 
 def load_series(series: str, cache_dir: str | Path, refresh: bool = False) -> pd.Series:
     """Download (or read from cache) one FRED series."""
     path = Path(cache_dir) / "fred" / f"{series}.csv"
-    return parse_fred_csv(cached_text(URL.format(series=series), path, refresh=refresh))
+    return cached_table(URL.format(series=series), path, parse_fred_csv, refresh=refresh)
 
 
 def load_macro(cache_dir: str | Path, refresh: bool = False) -> dict[str, pd.Series]:

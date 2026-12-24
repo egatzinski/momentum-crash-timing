@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 import numpy as np
 import pandas as pd
 import pytest
 
 from momentum_timing.data import Universe
 from momentum_timing.data.compustat import load_index_prices, returns_from_prices
+from momentum_timing.data.download import cached_table
 from momentum_timing.data.fred import parse_fred_csv
 from momentum_timing.data.french import parse_french_csv
 
@@ -103,3 +107,59 @@ def test_universe_requires_matching_assets():
     a = pd.DataFrame(np.zeros((2, 2)), columns=["x", "y"])
     with pytest.raises(ValueError):
         Universe("bad", a, a[["x"]])
+
+
+GOOD = "DATE,V\n2019-01-01,5\n"
+
+
+@pytest.fixture
+def server():
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = {
+                "/good": GOOD,
+                "/agent": self.headers["User-Agent"],
+                "/html": "<html>down for maintenance</html>",
+            }.get(self.path, "")
+            self.send_response(404 if self.path == "/missing" else 200)
+            self.send_header("Content-Length", str(len(body) + (self.path == "/cut") * 99))
+            self.end_headers()
+            self.wfile.write(body.encode())
+
+        def log_message(self, *args):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_port}"
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def test_download_keeps_the_default_user_agent(server, tmp_path):
+    # FRED does not answer the custom User-Agent this package used to send.
+    assert cached_table(f"{server}/agent", tmp_path / "a", str).startswith("Python-urllib/")
+
+
+def test_download_is_cached(server, tmp_path):
+    path = tmp_path / "fred" / "a.csv"
+    first = cached_table(f"{server}/good", path, parse_fred_csv)
+    again = cached_table(f"{server}/missing", path, parse_fred_csv)  # served from the cache
+    pd.testing.assert_series_equal(first, again)
+
+
+@pytest.mark.parametrize(
+    ("page", "error"),
+    [("missing", OSError), ("cut", OSError), ("empty", ValueError), ("html", ValueError)],
+)
+def test_bad_download_names_the_url_and_keeps_the_cached_file(server, tmp_path, page, error):
+    path = tmp_path / "a.csv"
+    path.write_text(GOOD, encoding="utf-8")
+    with pytest.raises(error, match=f"{server}/{page}"):
+        cached_table(f"{server}/{page}", path, parse_fred_csv, refresh=True)
+    assert path.read_text(encoding="utf-8") == GOOD
+
+
+def test_bad_zip_is_reported(server, tmp_path):
+    with pytest.raises(ValueError, match="unexpected content"):
+        cached_table(f"{server}/html", tmp_path / "a.csv", parse_french_csv, unzip=True)
